@@ -1,0 +1,46 @@
+class FlatIterator:
+
+    def __init__(self, list_of_list):
+        self.list_of_list = list_of_list
+
+    def __iter__(self):
+        self.list = [iter(self.list_of_list)]
+        return self
+
+    def __next__(self):
+        while self.list:
+            try:
+                # Берём следующий элемент из самого верхнего (текущего) итератора в стеке
+                item = next(self.list[-1])
+            except StopIteration:
+                # Если текущий вложенный список закончился — убираем его итератор из стека
+                self.list.pop()
+                continue
+            # Если достали очередной вложенный список — превращаем его в итератор и кладём наверх стека
+            if isinstance(item, list):
+                self.list.append(iter(item))
+            else:
+                # Если это обычный элемент (строка, число, None, False) — возвращаем его
+                return item
+            # Когда стек полностью опустел, все уровни вложенности пройдены
+        raise StopIteration
+
+
+def test_3():
+    list_of_lists_2 = [
+        [['a'], ['b', 'c']],
+        ['d', 'e', [['f'], 'h'], False],
+        [1, 2, None, [[[[['!']]]]], []]
+    ]
+
+    for flat_iterator_item, check_item in zip(
+            FlatIterator(list_of_lists_2),
+            ['a', 'b', 'c', 'd', 'e', 'f', 'h', False, 1, 2, None, '!']
+    ):
+        assert flat_iterator_item == check_item
+
+    assert list(FlatIterator(list_of_lists_2)) == ['a', 'b', 'c', 'd', 'e', 'f', 'h', False, 1, 2, None, '!']
+
+
+if __name__ == '__main__':
+    test_3()
